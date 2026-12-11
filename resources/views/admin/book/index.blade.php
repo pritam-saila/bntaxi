@@ -959,6 +959,10 @@
             </div>
 
         @endif
+        <a href="{{ route('admbook.create') }}" class="btn btn-primary ml-3" style="font-weight:700;">
+            <i class="fas fa-plus mr-1"></i> New booking
+        </a>
+
 
 
 
@@ -1546,6 +1550,15 @@
                                 <div class="small text-muted">{{ $item->payment_method_display }}</div>
 
                                 <span class="badge {{ $item->payment_status_badge }}">{{ $item->payment_status_label }}</span>
+
+                                @if($item->hasPaymentLink())
+                                    @php $linkState = $item->paymentLinkState(); @endphp
+                                    <div>
+                                        <a href="{{ route('admin.paylink.show', $item->id) }}" class="nb-link-chip {{ $linkState }}" title="Open the payment link page">
+                                            <i class="fas fa-link"></i> Link: {{ $item->payment_link_state_label }}
+                                        </a>
+                                    </div>
+                                @endif
 
                                 <div class="small mt-1">
                                     Paid £{{ number_format((float) $item->amount_paid, 2) }}

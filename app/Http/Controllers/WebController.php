@@ -584,6 +584,17 @@ class WebController extends Controller
      */
     protected function applyCancellation(Book $booking, string $by, ?string $reason): void
     {
+        // An office-issued Stripe payment link must not take money for a
+        // cancelled booking. If it was paid a moment ago, that payment is
+        // recorded first so the refund rules below apply to it.
+        if ($booking->payment_link_status === 'active') {
+            try {
+                app(CardPaymentService::class)->voidPaymentLink($booking, 'booking cancelled by the customer', $by);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("Could not close the payment link for booking {$booking->booking_id}: " . $e->getMessage());
+            }
+        }
+
         $booking->status = 'CANCELLED';
         $booking->cancelled_at = now();
         $booking->cancelled_by = $by;

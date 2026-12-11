@@ -148,7 +148,31 @@ class Book extends Model
         'refund_transaction_reference',
         'cash_received',
         'cash_received_recorded_at',
-        'timeline'
+        'timeline',
+        // Admin-created bookings paid through a Stripe payment link
+        'creation_token',
+        'created_by_admin_id',
+        'quoted_price',
+        'price_adjustment_reason',
+        'payment_link_status',
+        'payment_link_url',
+        'payment_link_created_at',
+        'payment_link_expires_at',
+        'payment_link_last_sent_at',
+        'auto_confirm_on_payment',
+        'stripe_payment_details',
+    ];
+
+    /**
+     * State of the Stripe payment link sent to the customer (admin bookings).
+     * key => human label
+     */
+    public const PAYMENT_LINK_STATUSES = [
+        'active'  => 'Active',
+        'expired' => 'Expired',
+        'failed'  => 'Payment failed',
+        'paid'    => 'Paid',
+        'void'    => 'Cancelled',
     ];
 
     protected $casts = [
@@ -160,6 +184,12 @@ class Book extends Model
         'payment_date' => 'datetime',
         'amount_paid' => 'decimal:2',
         'outstanding_amount' => 'decimal:2',
+        'quoted_price' => 'decimal:2',
+        'payment_link_created_at' => 'datetime',
+        'payment_link_expires_at' => 'datetime',
+        'payment_link_last_sent_at' => 'datetime',
+        'auto_confirm_on_payment' => 'boolean',
+        'stripe_payment_details' => 'array',
     ];
 
     public function logTimeline($event, $details = '', $actor = 'System')
@@ -220,6 +250,57 @@ class Book extends Model
         return $this->belongsTo(User::class, 'driver_id');
     }
 
+    public function createdByAdmin()
+    {
+        return $this->belongsTo(User::class, 'created_by_admin_id');
+    }
+
+    /* ---------------------------------------------------------------------
+     |  Stripe payment link (admin-created bookings)
+     * ------------------------------------------------------------------- */
+
+    public function hasPaymentLink(): bool
+    {
+        return $this->payment_link_status !== null;
+    }
+
+    /**
+     * Link state as the customer would experience it right now: an "active"
+     * link whose expiry time has passed is reported as expired even before
+     * Stripe's webhook arrives.
+     */
+    public function paymentLinkState(): ?string
+    {
+        if ($this->payment_link_status === 'active'
+            && $this->payment_link_expires_at
+            && $this->payment_link_expires_at->isPast()) {
+            return 'expired';
+        }
+
+        return $this->payment_link_status;
+    }
+
+    public function paymentLinkIsActive(): bool
+    {
+        return $this->paymentLinkState() === 'active';
+    }
+
+    public function getPaymentLinkStateLabelAttribute(): string
+    {
+        $state = $this->paymentLinkState();
+        return self::PAYMENT_LINK_STATUSES[$state] ?? 'Not generated';
+    }
+
+    /**
+     * The one URL shared with the customer (WhatsApp + email). It never
+     * changes for a booking, and always forwards to the current Stripe
+     * Checkout session, so replacing an expired session keeps links valid.
+     */
+    public function paymentShareUrl(): string
+    {
+        return route('booking.pay', $this->access_token);
+    }
+
     /* ---------------------------------------------------------------------
      |  Display helpers
      * ------------------------------------------------------------------- */
@@ -240,6 +321,10 @@ class Book extends Model
     {
         if ($this->payment_method === 'stripe'
             && !in_array($this->payment_status, ['paid', 'partially_paid', 'refunded'], true)) {
+            // Admin bookings are paid through the link we send, never in the car.
+            if ($this->hasPaymentLink()) {
+                return 'Stripe – Payment Link';
+            }
             return 'Pay in Car';
         }
 

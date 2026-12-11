@@ -32,9 +32,9 @@ class HomeController extends Controller
      *
      * @return \Illuminate\Contracts\Support\Renderable
      */
-    public function adminHome()
+    public function adminHome(\App\Services\AdminDashboardService $dashboard)
     {
-        return redirect('/admcar');
+        return view('admin.adminHome', $dashboard->build());
     }
   
     /**

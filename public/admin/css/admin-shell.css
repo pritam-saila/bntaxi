@@ -1,0 +1,836 @@
+/* =====================================================================
+   BN Taxi admin shell
+   One shared look for every admin and driver page: sidebar, top bar,
+   content spacing, cards, tables, forms and buttons.
+
+   Loaded from resources/views/admin/include/sidebar.blade.php. Pages add
+   their own <style> blocks after it, so rules that must win are written
+   with an extra "html body" prefix (higher specificity) rather than
+   relying on load order.
+   ===================================================================== */
+
+:root {
+    --adm-primary: #2563eb;
+    --adm-primary-dark: #1d4ed8;
+    --adm-primary-soft: #eff6ff;
+    --adm-ink: #0f172a;
+    --adm-text: #334155;
+    --adm-muted: #64748b;
+    --adm-line: #e2e8f0;
+    --adm-line-soft: #f1f5f9;
+    --adm-bg: #f5f7fb;
+    --adm-radius: 16px;
+    --adm-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 16px rgba(15, 23, 42, .04);
+    --adm-gutter: 32px;
+    --adm-sidebar: 256px;
+}
+
+html body.adm-body {
+    background: var(--adm-bg);
+    color: var(--adm-text);
+}
+
+/* ---------------------------------------------------------------------
+   Layout: sidebar + content column
+   --------------------------------------------------------------------- */
+
+html body.adm-body > .wrapper {
+    display: flex;
+    width: 100%;
+    align-items: stretch;
+    min-height: 100vh;
+}
+
+/* Outer content column (from the shared include) */
+html body.adm-body > .wrapper > #content {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    min-height: 100vh;
+    padding: 0 0 48px !important;
+    background: var(--adm-bg);
+}
+
+/* Pages wrap their body in a second .wrapper > #content. Flatten it so
+   every page gets the same gutters, whatever it set itself. */
+html body.adm-body #content .wrapper {
+    display: block;
+    width: auto;
+    padding: 0 var(--adm-gutter);
+    min-height: 0;
+}
+
+html body.adm-body #content .wrapper > #content {
+    width: 100%;
+    min-height: 0;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent;
+}
+
+/* Page navbars are emptied into the top bar by admin-shell.js. */
+html body.adm-body > .wrapper > #content > nav.navbar:has(#sidebarCollapse) {
+    display: none !important;
+}
+
+/* ---------------------------------------------------------------------
+   Sidebar
+   --------------------------------------------------------------------- */
+
+html body #sidebar {
+    min-width: var(--adm-sidebar);
+    max-width: var(--adm-sidebar);
+    min-height: 100vh;
+    padding: 0 0 24px;
+    margin-left: 0;
+    background: linear-gradient(180deg, #1e3a8a 0%, #1d4ed8 100%);
+    color: #fff;
+    box-shadow: 4px 0 18px rgba(15, 23, 42, .12);
+    transition: all .25s ease;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .25) transparent;
+    z-index: 30;
+}
+
+html body #sidebar .adm-brand {
+    padding: 18px 16px 14px;
+}
+
+html body #sidebar .adm-brand-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    border-radius: 14px;
+    padding: 10px 14px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, .18);
+}
+
+html body #sidebar .adm-brand-logo img {
+    max-width: 100%;
+    height: 46px;
+    object-fit: contain;
+}
+
+html body #sidebar .adm-brand-mark {
+    display: none;
+    width: 44px;
+    height: 44px;
+    margin: 0 auto;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--adm-primary-dark);
+    font-weight: 800;
+    font-size: 15px;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+
+html body #sidebar ul.components {
+    padding: 4px 0 0;
+    margin: 0;
+    border: 0;
+}
+
+html body #sidebar ul li {
+    margin: 0;
+}
+
+html body #sidebar ul li.adm-nav-heading {
+    padding: 14px 28px 5px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .9px;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, .55);
+}
+
+html body #sidebar ul li a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 14px;
+    margin: 1px 14px;
+    border-radius: 10px;
+    color: rgba(255, 255, 255, .88);
+    background: transparent;
+    font-size: 14.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-decoration: none;
+    transition: background .15s ease, color .15s ease;
+}
+
+html body #sidebar ul li a i,
+html body #sidebar ul li a svg {
+    width: 18px !important;
+    min-width: 18px;
+    margin: 0 !important;
+    font-size: 15px;
+    text-align: center;
+    color: inherit;
+    opacity: .9;
+}
+
+html body #sidebar ul li a .adm-nav-warn {
+    margin-left: auto !important;
+    color: #fcd34d;
+}
+
+html body #sidebar ul li a:hover {
+    background: rgba(255, 255, 255, .12);
+    color: #fff;
+}
+
+html body #sidebar ul li.active > a,
+html body #sidebar ul li.active > a:hover {
+    background: #fff;
+    color: var(--adm-primary-dark);
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, .15);
+}
+
+html body #sidebar ul li.adm-nav-logout {
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, .14);
+}
+
+html body #sidebar ul li.adm-nav-logout a {
+    border-top: 0;
+}
+
+/* Collapsed (desktop): icon rail */
+@media (min-width: 769px) {
+    html body #sidebar.active {
+        min-width: 76px;
+        max-width: 76px;
+        margin-left: 0;
+        text-align: center;
+    }
+    html body #sidebar.active .adm-brand {
+        padding: 18px 0 10px;
+    }
+    html body #sidebar.active .adm-brand-logo {
+        display: none;
+    }
+    html body #sidebar.active .adm-brand-mark {
+        display: flex;
+    }
+    html body #sidebar.active ul li.adm-nav-heading {
+        font-size: 0;
+        padding: 10px 0 4px;
+        margin: 0 18px;
+        border-top: 1px solid rgba(255, 255, 255, .12);
+    }
+    html body #sidebar.active ul li a {
+        justify-content: center;
+        padding: 12px 0;
+        margin: 2px 12px;
+    }
+    html body #sidebar.active ul li a span,
+    html body #sidebar.active ul li a .adm-nav-warn {
+        display: none;
+    }
+}
+
+/* Mobile: off-canvas sidebar */
+@media (max-width: 768px) {
+    html body #sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        margin-left: calc(-1 * var(--adm-sidebar));
+    }
+    html body #sidebar.active {
+        margin-left: 0;
+    }
+    :root {
+        --adm-gutter: 16px;
+    }
+}
+
+/* ---------------------------------------------------------------------
+   Top bar
+   --------------------------------------------------------------------- */
+
+.adm-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 76px;
+    padding: 12px var(--adm-gutter);
+    margin-bottom: 24px;
+    background: rgba(255, 255, 255, .92);
+    backdrop-filter: saturate(180%) blur(8px);
+    border-bottom: 1px solid var(--adm-line);
+}
+
+.adm-topbar-left,
+.adm-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.adm-topbar-right {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.adm-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--adm-line);
+    background: #fff;
+    color: var(--adm-text);
+    cursor: pointer;
+    transition: all .15s ease;
+}
+
+.adm-icon-btn:hover,
+.adm-icon-btn:focus {
+    color: var(--adm-primary);
+    border-color: #bfdbfe;
+    background: var(--adm-primary-soft);
+    outline: none;
+    text-decoration: none;
+}
+
+.adm-heading {
+    min-width: 0;
+}
+
+.adm-crumbs {
+    font-size: 12.5px;
+    color: var(--adm-muted);
+    line-height: 1.2;
+    margin-bottom: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.adm-crumbs a {
+    color: var(--adm-muted);
+}
+
+.adm-crumbs a:hover {
+    color: var(--adm-primary);
+}
+
+.adm-crumb-sep {
+    margin: 0 6px;
+    color: #cbd5e1;
+}
+
+html body .adm-topbar h1.adm-page-title {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--adm-ink);
+    letter-spacing: -.3px;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.adm-title-muted {
+    color: var(--adm-muted);
+    font-weight: 500;
+}
+
+/* Page actions moved in by admin-shell.js */
+.adm-top-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.adm-top-actions:empty {
+    display: none;
+}
+
+html body .adm-top-actions .btn,
+html body .adm-top-actions > a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 16px;
+    margin: 0;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: none;
+}
+
+html body .adm-top-actions .btn-danger,
+html body .adm-top-actions .btn-primary {
+    background: var(--adm-primary) !important;
+    border-color: var(--adm-primary) !important;
+    color: #fff !important;
+}
+
+html body .adm-top-actions .btn-danger:hover,
+html body .adm-top-actions .btn-primary:hover {
+    background: var(--adm-primary-dark) !important;
+    border-color: var(--adm-primary-dark) !important;
+}
+
+.adm-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-left: 14px;
+    border-left: 1px solid var(--adm-line);
+}
+
+.adm-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #fff;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: .5px;
+}
+
+.adm-user-meta {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+
+.adm-user-meta strong {
+    font-size: 13.5px;
+    color: var(--adm-ink);
+    max-width: 160px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.adm-user-meta small {
+    font-size: 12px;
+    color: var(--adm-muted);
+}
+
+/* Flash messages moved in by admin-shell.js */
+.adm-flash {
+    padding: 0 var(--adm-gutter);
+}
+
+.adm-flash:empty {
+    display: none;
+}
+
+html body .adm-flash .alert {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 16px !important;
+    padding: 12px 44px 12px 16px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    font-weight: 500;
+}
+
+html body .adm-flash .alert-success {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #166534;
+}
+
+html body .adm-flash .alert-danger {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
+@media (max-width: 991px) {
+    .adm-hide-sm {
+        display: none !important;
+    }
+    .adm-topbar {
+        flex-wrap: wrap;
+    }
+    html body .adm-topbar h1.adm-page-title {
+        font-size: 18px;
+    }
+}
+
+/* ---------------------------------------------------------------------
+   Content: simple pages (table or form inside a .bg-light box) become
+   a white card.
+   --------------------------------------------------------------------- */
+
+html body #content .wrapper > #content > .navbar-expand-lg.bg-light,
+html body #content .wrapper > #content > div > .navbar-expand-lg.bg-light {
+    display: block;
+    background: #fff !important;
+    border: 1px solid var(--adm-line);
+    border-radius: var(--adm-radius);
+    box-shadow: var(--adm-shadow);
+    padding: 22px 24px !important;
+    margin: 0 0 24px;
+}
+
+/* Form fields on those simple pages */
+html body #content .wrapper > #content > .navbar-expand-lg.bg-light form > .col-12,
+html body #content .wrapper > #content > .navbar-expand-lg.bg-light form > .row {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+html body #content .wrapper > #content > .navbar-expand-lg.bg-light form label:not(.ck) {
+    display: block;
+    margin: 16px 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--adm-text);
+}
+
+html body #content .wrapper > #content > .navbar-expand-lg.bg-light h5 {
+    margin-top: 28px !important;
+    padding-top: 20px;
+    border-top: 1px solid var(--adm-line-soft);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--adm-ink);
+}
+
+html body #content .wrapper > #content > .navbar-expand-lg.bg-light input[type="submit"],
+html body #content .wrapper > #content > .navbar-expand-lg.bg-light button[type="submit"]:not(.btn-warning):not(.btn-danger) {
+    margin-top: 20px;
+    padding: 10px 26px;
+    border-radius: 10px;
+    font-weight: 600;
+    background: var(--adm-primary);
+    border-color: var(--adm-primary);
+    color: #fff;
+}
+
+/* ---------------------------------------------------------------------
+   Form controls (everywhere in the content area)
+   --------------------------------------------------------------------- */
+
+html body #content .form-control {
+    border-radius: 10px;
+    border-color: #dbe2ea;
+    color: var(--adm-ink);
+    box-shadow: none;
+}
+
+html body #content .form-control:not(textarea):not([type="file"]) {
+    min-height: 42px;
+}
+
+html body #content .form-control:focus {
+    border-color: var(--adm-primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .15);
+}
+
+html body #content .form-control::placeholder {
+    color: #94a3b8;
+}
+
+html body #content .ck.ck-editor__main > .ck-editor__editable {
+    min-height: 140px;
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+}
+
+html body #content .ck.ck-toolbar {
+    border-top-left-radius: 10px !important;
+    border-top-right-radius: 10px !important;
+}
+
+/* ---------------------------------------------------------------------
+   Buttons
+   --------------------------------------------------------------------- */
+
+html body #content .btn {
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+/* Edit / delete icon buttons in list tables */
+html body #content td.action {
+    display: table-cell;
+    width: 1%;
+    white-space: nowrap;
+}
+
+html body #content td.action .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    margin: 0 6px 0 0;
+    border-radius: 9px;
+    box-shadow: none;
+    vertical-align: middle;
+}
+
+html body #content td.action button {
+    margin-left: 0;
+}
+
+/* custom.css paints every .btn-danger blue because old "Add New" links
+   used that class. Those now sit in the top bar, so danger buttons in
+   tables can be red again (e.g. the driver "Reject" button). */
+html body #content td .btn-danger {
+    background: #dc2626 !important;
+    border-color: #dc2626 !important;
+    color: #fff !important;
+}
+
+html body #content td .btn-danger:hover {
+    background: #b91c1c !important;
+    border-color: #b91c1c !important;
+}
+
+/* Page-specific edit / delete buttons (cars, fixed prices) share the
+   same soft style as the .btn-info / .btn-warning ones below. */
+html body #content .action-btn.edit-btn,
+html body #content .fixed-action-btn.edit-action {
+    background: var(--adm-primary-soft) !important;
+    border: 1px solid #dbeafe !important;
+    color: var(--adm-primary) !important;
+    box-shadow: none !important;
+}
+
+html body #content .action-btn.edit-btn:hover,
+html body #content .fixed-action-btn.edit-action:hover {
+    background: var(--adm-primary) !important;
+    border-color: var(--adm-primary) !important;
+    color: #fff !important;
+}
+
+html body #content .action-btn.delete-btn,
+html body #content .fixed-action-btn.delete-action {
+    background: #fef2f2 !important;
+    border: 1px solid #fee2e2 !important;
+    color: #dc2626 !important;
+    box-shadow: none !important;
+}
+
+html body #content .action-btn.delete-btn:hover,
+html body #content .fixed-action-btn.delete-action:hover {
+    background: #dc2626 !important;
+    border-color: #dc2626 !important;
+    color: #fff !important;
+}
+
+html body #content .btn-info {
+    background: var(--adm-primary-soft) !important;
+    border-color: #dbeafe !important;
+    color: var(--adm-primary) !important;
+}
+
+html body #content .btn-info:hover {
+    background: var(--adm-primary) !important;
+    border-color: var(--adm-primary) !important;
+    color: #fff !important;
+}
+
+html body #content .btn-warning {
+    background: #fef2f2 !important;
+    border-color: #fee2e2 !important;
+    color: #dc2626 !important;
+}
+
+html body #content .btn-warning:hover {
+    background: #dc2626 !important;
+    border-color: #dc2626 !important;
+    color: #fff !important;
+}
+
+/* ---------------------------------------------------------------------
+   Tables (DataTables and plain Bootstrap tables)
+   --------------------------------------------------------------------- */
+
+html body #content .table {
+    color: var(--adm-text);
+    margin-bottom: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+html body #content .table thead th {
+    background: #f8fafc !important;
+    color: var(--adm-muted) !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    border-top: 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--adm-line) !important;
+    padding: 13px 14px !important;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+html body #content .table thead th:first-child {
+    border-top-left-radius: 10px;
+}
+
+html body #content .table thead th:last-child {
+    border-top-right-radius: 10px;
+}
+
+html body #content .table td {
+    vertical-align: middle;
+    border-left: 0;
+    border-right: 0;
+    border-top: 0;
+    border-bottom: 1px solid var(--adm-line-soft);
+    padding: 14px;
+}
+
+html body #content .table-bordered {
+    border: 0;
+}
+
+html body #content .table-striped tbody tr:nth-of-type(odd) {
+    background: #fcfdfe;
+}
+
+html body #content .table-hover tbody tr:hover,
+html body #content table.dataTable tbody tr:hover {
+    background: #f8fafc;
+}
+
+/* DataTables chrome */
+html body #content .dataTables_wrapper .dataTables_length,
+html body #content .dataTables_wrapper .dataTables_filter {
+    margin-bottom: 14px;
+    color: var(--adm-muted);
+    font-size: 13.5px;
+}
+
+html body #content .dataTables_wrapper .dataTables_filter input,
+html body #content .dataTables_wrapper .dataTables_length select {
+    height: 38px;
+    border: 1px solid #dbe2ea;
+    border-radius: 10px;
+    padding: 0 12px;
+    margin-left: 8px;
+    color: var(--adm-ink);
+}
+
+html body #content .dataTables_wrapper .dataTables_filter input {
+    min-width: 240px;
+}
+
+html body #content .dataTables_wrapper .dataTables_filter input:focus,
+html body #content .dataTables_wrapper .dataTables_length select:focus {
+    outline: none;
+    border-color: var(--adm-primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .15);
+}
+
+html body #content .dataTables_wrapper .dataTables_info {
+    color: var(--adm-muted);
+    font-size: 13px;
+    padding-top: 18px !important;
+}
+
+html body #content .dataTables_wrapper .dataTables_paginate {
+    padding-top: 14px !important;
+}
+
+html body #content .pagination .page-link {
+    border-radius: 8px !important;
+    margin: 0 2px;
+    border-color: var(--adm-line);
+    color: var(--adm-text);
+    font-size: 13px;
+    font-weight: 600;
+    min-width: 36px;
+    text-align: center;
+}
+
+html body #content .pagination .page-item.active .page-link {
+    background: var(--adm-primary);
+    border-color: var(--adm-primary);
+    color: #fff;
+}
+
+html body #content .pagination .page-item.disabled .page-link {
+    color: #cbd5e1;
+}
+
+/* Cards whose table runs edge to edge: keep the DataTables controls
+   off the card border. */
+html body #content .car-table-card .dataTables_wrapper > .row:first-child,
+html body #content .car-table-card .dataTables_wrapper > .row:last-child,
+html body #content .fixed-price-card .dataTables_wrapper > .row:first-child,
+html body #content .fixed-price-card .dataTables_wrapper > .row:last-child {
+    margin: 0;
+    padding: 14px 22px 4px;
+}
+
+html body #content .car-table-card .dataTables_wrapper > .row:last-child,
+html body #content .fixed-price-card .dataTables_wrapper > .row:last-child {
+    padding: 4px 22px 16px;
+}
+
+/* Driver documents pages: use the shared gutters instead of their own
+   centred 1080px column. */
+html body #content .wrapper > #content > .dd {
+    max-width: none;
+    margin: 0;
+    padding: 0 0 40px;
+}
+
+/* Generic Bootstrap cards inside pages */
+html body #content .wrapper .card {
+    border: 1px solid var(--adm-line);
+    border-radius: var(--adm-radius);
+    box-shadow: var(--adm-shadow);
+}
+
+html body #content .wrapper .card-header {
+    background: #fff;
+    border-bottom: 1px solid var(--adm-line-soft);
+    font-weight: 600;
+}
+
+html body #content .wrapper .card-header:first-child {
+    border-radius: var(--adm-radius) var(--adm-radius) 0 0;
+}
+
+/* Payment-link status chip (bookings list, booking details) */
+.nb-link-chip { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: .2px; white-space: nowrap; text-decoration: none !important; }
+.nb-link-chip.active { background: #eff6ff; color: #1d4ed8; }
+.nb-link-chip.paid { background: #f0fdf4; color: #15803d; }
+.nb-link-chip.expired, .nb-link-chip.void { background: #f1f5f9; color: #475569; }
+.nb-link-chip.failed { background: #fef2f2; color: #b91c1c; }

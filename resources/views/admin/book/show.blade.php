@@ -3509,6 +3509,54 @@
                                             </td>
                                         </tr>
 
+                                        @if($data->source === 'admin')
+                                            @php
+                                                $pl = $data->stripe_payment_details ?? [];
+                                                $plTz = \App\Services\AdminBookingService::TIMEZONE;
+                                            @endphp
+                                            <tr>
+                                                <th>Stripe Payment Link</th>
+                                                <td>
+                                                    <span class="nb-link-chip {{ $data->paymentLinkState() }}" style="font-size:11px;padding:4px 10px;margin:0 8px 0 0;">
+                                                        <i class="fas fa-link"></i> {{ $data->payment_link_state_label }}
+                                                    </span>
+                                                    @if($data->paymentLinkIsActive() && $data->payment_link_expires_at)
+                                                        <small class="text-muted">until {{ $data->payment_link_expires_at->copy()->timezone($plTz)->format('d M Y H:i') }}</small>
+                                                    @endif
+                                                    <div style="margin-top:8px;">
+                                                        <a href="{{ route('admin.paylink.show', $data->id) }}" class="btn btn-sm btn-primary">
+                                                            <i class="fas fa-paper-plane mr-1"></i> Payment link: send, resend or regenerate
+                                                        </a>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            @if($data->quoted_price !== null && abs((float) $data->quoted_price - (float) $data->price) >= 0.005)
+                                                <tr>
+                                                    <th>Calculated Fare</th>
+                                                    <td>£{{ number_format((float) $data->quoted_price, 2) }} <small class="text-muted">· adjusted: {{ $data->price_adjustment_reason }}</small></td>
+                                                </tr>
+                                            @endif
+                                            @if($data->stripe_session_id)
+                                                <tr>
+                                                    <th>Stripe Session</th>
+                                                    <td><code style="font-size:11px;word-break:break-all;">{{ $data->stripe_session_id }}</code></td>
+                                                </tr>
+                                            @endif
+                                            @if(!empty($pl['payment_intent']))
+                                                <tr>
+                                                    <th>Stripe Payment</th>
+                                                    <td>
+                                                        <code style="font-size:11px;word-break:break-all;">{{ $pl['payment_intent'] }}</code>
+                                                        <small class="text-muted d-block">Confirmed via {{ $pl['confirmed_via'] ?? 'Stripe' }}</small>
+                                                    </td>
+                                                </tr>
+                                            @endif
+                                            <tr>
+                                                <th>Created By</th>
+                                                <td>{{ optional($data->createdByAdmin)->name ?? 'Office' }}{{ $data->auto_confirm_on_payment ? ' · confirms automatically when paid' : '' }}</td>
+                                            </tr>
+                                        @endif
+
                                         <tr>
                                             <th>Total Booking Amount</th>
                                             <td><div class="bn-price">£{{ number_format((float) $data->price, 2) }}</div></td>

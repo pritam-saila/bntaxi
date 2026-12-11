@@ -70,29 +70,43 @@ class StripePaymentController extends Controller
         }
 
         if ($booking) {
-            $paymentIntentId = null;
+            $session = null;
 
             if ($sessionId) {
                 try {
                     $session = $payments->retrieveSession($sessionId);
-                    $paymentIntentId = $session->payment_intent;
 
                     if ($session->payment_status !== 'paid') {
                         return redirect()->route('booking.confirmation', $booking->access_token)
                             ->with('error', 'Your payment has not been completed, so this booking is not yet paid for.');
                     }
                 } catch (\Exception $e) {
-                    // Ignore or log
+                    \Illuminate\Support\Facades\Log::warning("Could not verify Stripe session {$sessionId}: " . $e->getMessage());
+                    $session = null;
                 }
             }
 
-            // Reloading the success page must not record the payment (or email) twice.
-            if (!$booking->isPaid()) {
-                $payments->markPaid($booking, $paymentIntentId);
+            if ($session) {
+                // Locked and idempotent: reloading this page, or the webhook
+                // arriving at the same moment, never records the payment twice.
+                $payments->recordStripePayment($booking, $session, 'customer return page');
+            } elseif ($booking->hasPaymentLink()) {
+                // Payment-link bookings are only ever marked paid on Stripe's word;
+                // the webhook will record it as soon as Stripe confirms.
+                return redirect()->route('booking.confirmation', $booking->access_token)
+                    ->with('success', 'Thank you. We are confirming your payment with Stripe and will email you as soon as it is through.');
+            } elseif (!$booking->isPaid()) {
+                // Unchanged fallback for web checkouts started before sessions were linked.
+                $payments->markPaid($booking, null);
             }
 
+            $booking->refresh();
+            $message = $booking->status === 'CONFIRMED'
+                ? 'Your payment was received and your booking is confirmed.'
+                : 'Your payment was received. Your booking request is now pending approval.';
+
             return redirect()->route('booking.confirmation', $booking->access_token)
-                ->with('success', 'Your payment was received. Your booking request is now pending approval.');
+                ->with('success', $message);
         }
 
         return redirect('/')->with('error', 'We could not locate your booking session. Please contact us if you were charged.');

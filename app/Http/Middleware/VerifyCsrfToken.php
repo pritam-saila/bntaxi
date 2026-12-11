@@ -12,6 +12,7 @@ class VerifyCsrfToken extends Middleware
      * @var array<int, string>
      */
     protected $except = [
-        //
+        // Stripe signs these requests; the signature is checked instead of a CSRF token.
+        'stripe/webhook',
     ];
 }

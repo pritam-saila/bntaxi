@@ -12,8 +12,10 @@ use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\BookingMail;
 use App\Services\BookingPricingService;
+use App\Services\CardPaymentService;
 use App\Services\RouteService;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
 
 class BookController extends Controller
 {
@@ -371,7 +373,20 @@ class BookController extends Controller
             $book->min_distance_override = false;
         }
 
+        $linkPriceChanged = $book->isDirty('price') && $book->paymentLinkIsActive();
+
         $book->save();
+
+        // An open payment link charges the old fare: close it so the customer
+        // cannot pay the wrong amount. The office issues a new one.
+        $linkNote = '';
+        if ($linkPriceChanged) {
+            $this->closePaymentLink($book, 'fare changed to £' . number_format($newPrice, 2));
+            $book->refresh();
+            $linkNote = $book->isPaid()
+                ? ' Note: the customer had already paid the previous fare through the payment link.'
+                : ' The open payment link was cancelled because the fare changed; generate a new one from the payment page.';
+        }
 
         // --- sync stops + keep vias / distancearr in step --------------
         $stopChange = $this->syncStops($book, $incomingStops, $routes);
@@ -405,7 +420,7 @@ class BookController extends Controller
             );
         }
 
-        return redirect()->route('admbook.edit', $book->id)->with('success', 'Booking updated successfully.');
+        return redirect()->route('admbook.edit', $book->id)->with('success', 'Booking updated successfully.' . $linkNote);
     }
 
     /**
@@ -540,7 +555,11 @@ class BookController extends Controller
 
         $booking = Book::findOrFail($id);
         $reason = $request->input('rejection_reason');
-        
+
+        // Close an open Stripe payment link first; if the customer paid a
+        // moment ago that payment is recorded and refunded below.
+        $this->closePaymentLink($booking, 'booking rejected');
+
         $booking->status = 'REJECTED';
         $booking->rejection_reason = $reason;
 
@@ -691,6 +710,8 @@ class BookController extends Controller
         $booking = Book::findOrFail($id);
         $reason = $request->input('cancellation_reason');
 
+        $this->closePaymentLink($booking, 'booking cancelled');
+
         $booking->status = 'CANCELLED';
         $booking->cancelled_at = now();
         $booking->cancelled_by = 'Administrator: ' . auth()->user()->name;
@@ -732,6 +753,26 @@ class BookController extends Controller
         }
 
         return redirect()->back()->with('success', 'Booking Cancelled successfully.');
+    }
+
+    /**
+     * Stop an open Stripe payment link from taking money. If Stripe says it
+     * was already paid, the payment is recorded on $booking instead. A Stripe
+     * outage must not block the admin action: a later payment is caught by
+     * the webhook and flagged for refund.
+     */
+    private function closePaymentLink(Book $booking, string $reason): void
+    {
+        if ($booking->payment_link_status !== 'active') {
+            return;
+        }
+
+        try {
+            app(CardPaymentService::class)->voidPaymentLink($booking, $reason, auth()->user()->name ?? 'Administrator');
+        } catch (\Throwable $e) {
+            Log::warning("Could not close the payment link for booking {$booking->booking_id}: " . $e->getMessage());
+            $booking->logTimeline('Payment Link Not Closed', 'Stripe could not close the payment link (' . $e->getMessage() . '). Any payment made with it will be flagged for refund.', 'System');
+        }
     }
 
     private function calculateRefundAmount($booking)

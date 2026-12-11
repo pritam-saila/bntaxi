@@ -31,9 +31,18 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Stripe. Read through config() so values survive `php artisan config:cache`.
+    'stripe' => [
+        'secret' => env('STRIPE_SECRET'),
+        // Signing secret of the webhook endpoint (Stripe Dashboard > Developers > Webhooks).
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+        'currency' => 'gbp',
+    ],
+
     // Public business details used by the footer and the homepage's structured data (SEO).
     // Leave a value empty and it is simply not shown / not added to the schema.
     'business' => [
+        'phone' => env('BUSINESS_PHONE', '01273 757373'),
         'street_address' => env('BUSINESS_STREET_ADDRESS'),
         'postcode' => env('BUSINESS_POSTCODE', 'BN2 4AY'),
         'licence' => env('BUSINESS_LICENCE_NUMBER'),

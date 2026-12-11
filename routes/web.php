@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\admin\AdminBookingController;
 use App\Http\Controllers\admin\BannerController;
 use App\Http\Controllers\admin\BlogController;
 use App\Http\Controllers\admin\BookController;
@@ -24,7 +25,9 @@ use App\Http\Controllers\driver\DriverDashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PDFController;
 use App\Http\Controllers\PricingController;
+use App\Http\Controllers\PaymentLinkController;
 use App\Http\Controllers\StripePaymentController;
+use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\user\DashboardController;
 use App\Http\Controllers\WebController;
 use Illuminate\Support\Facades\Auth;
@@ -46,6 +49,58 @@ Route::get('/', function () {
 });
 Route::view('/login', 'auth.login');
 Auth::routes();
+
+/*
+ | Runs every migration that has not run yet (same as `php artisan migrate`),
+ | for servers without shell access. Public: no login, no token. Already-run
+ | migrations are skipped, it never rolls back or wipes anything, only one
+ | run at a time, rate limited. Remove this route when you no longer need it.
+ */
+Route::get('/run-pending-migrations', function () {
+    $migrator = app('migrator');
+
+    $pending = function () use ($migrator) {
+        if (!$migrator->repositoryExists()) {
+            return array_keys($migrator->getMigrationFiles(array_merge([database_path('migrations')], $migrator->paths())));
+        }
+        $files = $migrator->getMigrationFiles(array_merge([database_path('migrations')], $migrator->paths()));
+        return array_values(array_diff(array_keys($files), $migrator->getRepository()->getRan()));
+    };
+
+    $lock = \Illuminate\Support\Facades\Cache::lock('run-pending-migrations', 300);
+    if (!$lock->get()) {
+        return response()->json(['status' => 'busy', 'message' => 'Migrations are already running. Try again in a minute.'], 409);
+    }
+
+    try {
+        $before = $pending();
+        if (!$before) {
+            return response()->json(['status' => 'success', 'ran' => [], 'message' => 'Nothing to migrate: every migration has already run.']);
+        }
+
+        \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+        $output = trim(\Illuminate\Support\Facades\Artisan::output());
+        $stillPending = $pending();
+        \Illuminate\Support\Facades\Log::info('Pending migrations run via web route', ['ip' => request()->ip(), 'ran' => array_diff($before, $stillPending)]);
+
+        return response()->json([
+            'status' => $stillPending ? 'partial' : 'success',
+            'ran' => array_values(array_diff($before, $stillPending)),
+            'still_pending' => $stillPending,
+            'output' => $output,
+        ], $stillPending ? 500 : 200);
+    } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\Log::error('Pending migrations failed via web route: ' . $e->getMessage());
+
+        return response()->json([
+            'status' => 'error',
+            'message' => 'A migration failed: ' . $e->getMessage(),
+            'still_pending' => $pending(),
+        ], 500);
+    } finally {
+        $lock->release();
+    }
+})->middleware('throttle:5,1')->name('run-pending-migrations');
 
    
 /*------------------------------------------
@@ -109,7 +164,26 @@ Route::middleware(['auth', 'user-access:admin'])->group(function () {
     Route::resource('/admcar.admdistance', DistanceController::class);
     Route::resource('/admdriver', DriverController::class);
     Route::resource('/admcontent', ContentController::class);
-    Route::resource('/admbook', BookController::class);
+    // Admin-created bookings paid by Stripe payment link. "create" is served by
+    // AdminBookingController (registered before the resource so /admbook/create
+    // is not taken as a booking id).
+    Route::get('/admbook/create', [AdminBookingController::class, 'create'])->name('admbook.create');
+    Route::prefix('admin/new-booking')->name('admin.newbook.')->controller(AdminBookingController::class)->group(function () {
+        Route::post('/quote', 'quote')->middleware('throttle:60,1')->name('quote');
+        Route::get('/customers', 'customers')->middleware('throttle:120,1')->name('customers');
+        Route::post('/review', 'review')->name('review');
+        Route::get('/review/{draft}', 'showReview')->whereUuid('draft')->name('review.show');
+        Route::post('/review/{draft}/confirm', 'confirm')->whereUuid('draft')->name('confirm');
+    });
+    Route::prefix('admin/book/{id}/payment-link')->whereNumber('id')->name('admin.paylink.')->controller(AdminBookingController::class)->group(function () {
+        Route::get('/', 'payment')->name('show');
+        Route::post('/generate', 'generateLink')->middleware('throttle:20,1')->name('generate');
+        Route::post('/email', 'sendEmail')->middleware('throttle:10,1')->name('email');
+        Route::post('/whatsapp', 'logWhatsapp')->name('whatsapp');
+        Route::post('/status', 'checkStatus')->middleware('throttle:30,1')->name('status');
+        Route::post('/void', 'voidLink')->name('void');
+    });
+    Route::resource('/admbook', BookController::class)->except('create');
     Route::post('/admin/book/{id}/recalculate', [BookController::class, 'recalculate'])->name('admin.book.recalculate');
     Route::post('/admin/book/{id}/confirm', [BookController::class, 'confirm'])->name('admin.book.confirm');
     Route::post('/admin/book/{id}/reject', [BookController::class, 'reject'])->name('admin.book.reject');
@@ -194,6 +268,10 @@ Route::get('/booking/{token}/receipt', [WebController::class, 'bookingReceipt'])
 Route::get('/booking/{token}/cancel', [WebController::class, 'cancelBookingShow'])->name('booking.cancel.show');
 Route::post('/booking/{token}/cancel', [WebController::class, 'cancelBookingByToken'])->name('booking.cancel.perform');
 Route::get('/booking/{token}/payment-cancelled', [WebController::class, 'paymentCancelled'])->name('booking.payment.cancelled');
+// Payment link sent by the office (WhatsApp/email): forwards to the current Stripe Checkout session.
+Route::get('/booking/{token}/pay', [PaymentLinkController::class, 'pay'])->middleware('throttle:30,1')->name('booking.pay');
+// Stripe webhook (signature-verified; excluded from CSRF in VerifyCsrfToken).
+Route::post('/stripe/webhook', [StripeWebhookController::class, 'handle'])->name('stripe.webhook');
 Route::get('/my-payment', [WebController::class, 'mypayment']);
 Route::get('/book-now', [WebController::class, 'booknow']);
 Route::get('/my-profile', [WebController::class, 'myprofile']);

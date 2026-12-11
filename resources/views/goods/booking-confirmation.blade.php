@@ -45,8 +45,45 @@
             @endphp
             <span class="bnc-status {{ $statusClass }}">{{ $booking->status }}</span>
 
+            @if(session('success'))
+                <div class="bnc-flash ok" role="status">{{ session('success') }}</div>
+            @endif
+            @if(session('error'))
+                <div class="bnc-flash err" role="alert">{{ session('error') }}</div>
+            @endif
+
+            @php
+                // Booking set up by our office and paid through a Stripe payment link.
+                $linkState = $booking->hasPaymentLink() && !in_array($booking->payment_status, ['paid', 'partially_paid', 'refunded'], true)
+                    && !in_array($booking->status, ['CANCELLED', 'REJECTED', 'COMPLETED'], true)
+                    ? $booking->paymentLinkState() : null;
+            @endphp
+            @if($linkState === 'active')
+                <div class="bnc-pay">
+                    <div>
+                        <strong>Payment required: £{{ number_format((float) $booking->price, 2) }}</strong>
+                        <span>Pay securely by card with Stripe to secure this booking.
+                            @if($booking->payment_link_expires_at)
+                                Please pay by {{ $booking->payment_link_expires_at->copy()->timezone('Europe/London')->format('D j M Y, H:i') }} (UK time).
+                            @endif
+                        </span>
+                    </div>
+                    <a href="{{ $booking->paymentShareUrl() }}" class="bnc-btn primary">Pay £{{ number_format((float) $booking->price, 2) }} now</a>
+                </div>
+            @elseif($linkState)
+                <div class="bnc-pay warn">
+                    <div>
+                        <strong>{{ $linkState === 'failed' ? 'Your payment did not go through' : 'This payment link is no longer valid' }}</strong>
+                        <span>No money has been taken. Please call us on <a href="tel:+441273757373">01273 757373</a> and we will send you a new payment link.</span>
+                    </div>
+                </div>
+            @endif
+
             <p class="bnc-note">
-                @if($booking->status === 'PENDING APPROVAL')
+                @if($linkState)
+                    Your booking is held for you while we wait for payment. Once it is paid we will email you
+                    at <strong>{{ $booking->email }}</strong>.
+                @elseif($booking->status === 'PENDING APPROVAL')
                     We are checking driver availability now. Your journey is confirmed only once BN Taxi
                     sends you a confirmation email. A copy of these details and a PDF receipt have been
                     emailed to <strong>{{ $booking->email }}</strong>.
